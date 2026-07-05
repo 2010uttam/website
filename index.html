@@ -1,0 +1,677 @@
+{
+  "name": "your-health-guide",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^18.3.0",
+    "react-dom": "^18.3.0",
+    "react-router-dom": "^6.23.0",
+    "three": "^0.166.1",
+    "@react-three/fiber": "^8.15.9",
+    "@react-three/drei": "^9.70.3"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.1",
+    "vite": "^5.4.0"
+  }
+}
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+
+export default defineConfig({
+  plugins: [react()],
+  server: {
+    open: true
+  }
+});
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>YOUR HEALTH GUIDE</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import { BrowserRouter } from 'react-router-dom';
+import App from './App';
+import './index.css';
+
+ReactDOM.createRoot(document.getElementById('root')).render(
+  <React.StrictMode>
+    <BrowserRouter>
+      <App />
+    </BrowserRouter>
+  </React.StrictMode>
+);
+:root {
+  --primary:#3a86ff;
+  --secondary:#8338ec;
+  --bg:#f0f4ff;
+  --bg-dark:#0a0a0a;
+  --text:#222;
+  --text-light:#fafafa;
+}
+
+/* Global reset */
+*,
+*::before,
+*::after { box-sizing: border-box; margin:0; padding:0; }
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+}
+a { color: var(--primary); text-decoration:none; }
+a:hover { text-decoration:underline; }
+
+/* Light / Dark toggle (optional) */
+[data-theme="dark"] {
+  background: var(--bg-dark);
+  color: var(--text-light);
+}
+import { Routes, Route, Navigate } from 'react-router-dom';
+import Home from './pages/Home';
+import Register from './pages/Register';
+import Login from './pages/Login';
+import CommonProblems from './pages/CommonProblems';
+import PhysicalHealth from './pages/PhysicalHealth';
+import MentalHealth from './pages/MentalHealth';
+import Prevention from './pages/Prevention';
+import Nearby from './pages/Nearby';
+import AIAssistant from './pages/AIAssistant';
+import AboutContact from './pages/AboutContact';
+import Header from './components/Header';
+import NavBar from './components/NavBar';
+import { useEffect, useState } from 'react';
+
+function App() {
+  // simple auth mock (localStorage)
+  const [user, setUser] = useState(() => localStorage.getItem('user'));
+
+  const login = (u) => {
+    localStorage.setItem('user', u);
+    setUser(u);
+  };
+  const logout = () => {
+    localStorage.removeItem('user');
+    setUser(null);
+  };
+
+  // optional dark‑mode toggle (stores pref in localStorage)
+  useEffect(() => {
+    const theme = localStorage.getItem('theme') || 'light';
+    document.documentElement.dataset.theme = theme;
+  }, []);
+
+  return (
+    <>
+      <Header />
+      <NavBar logout={logout} user={user} />
+      <main style={{ padding: '2rem' }}>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/register" element={<Register onLogin={login} />} />
+          <Route path="/login" element={<Login onLogin={login} />} />
+          <Route
+            path="/common-problems"
+            element={user ? <CommonProblems /> : <Navigate to="/login" />}
+          />
+          <Route
+            path="/physical-health"
+            element={user ? <PhysicalHealth /> : <Navigate to="/login" />}
+          />
+          <Route
+            path="/mental-health"
+            element={user ? <MentalHealth /> : <Navigate to="/login" />}
+          />
+          <Route
+            path="/prevention"
+            element={user ? <Prevention /> : <Navigate to="/login" />}
+          />
+          <Route
+            path="/nearby"
+            element={user ? <Nearby /> : <Navigate to="/login" />}
+          />
+          <Route
+            path="/ai-assistant"
+            element={user ? <AIAssistant /> : <Navigate to="/login" />}
+          />
+          <Route path="/about-contact" element={<AboutContact />} />
+          {/* catch‑all */}
+          <Route path="*" element={<h2>Page not found</h2>} />
+        </Routes>
+      </main>
+    </>
+  );
+}
+
+export default App;
+import logo from '../assets/logo.svg';
+import './Header.css';
+
+export default function Header() {
+  return (
+    <header className="site-header">
+      <img src={logo} alt="YOUR HEALTH GUIDE logo" className="logo" />
+      <h1>YOUR HEALTH GUIDE</h1>
+    </header>
+  );
+}
+.site-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: linear-gradient(90deg, var(--primary), var(--secondary));
+  color: white;
+}
+.logo {
+  height: 48px;
+  margin-right: 1rem;
+}
+import { NavLink } from 'react-router-dom';
+import './NavBar.css';
+
+const links = [
+  { to: '/', label: 'Home' },
+  { to: '/common-problems', label: 'Common Health Problems' },
+  { to: '/physical-health', label: 'Physical Health' },
+  { to: '/mental-health', label: 'Mental Health' },
+  { to: '/prevention', label: 'Prevention > Cure' },
+  { to: '/nearby', label: 'Hospitals & Doctors Near Me' },
+  { to: '/ai-assistant', label: 'AI Assistant' },
+  { to: '/about-contact', label: 'About / Contact' },
+];
+
+export default function NavBar({ logout, user }) {
+  return (
+    <nav className="top-nav">
+      <ul>
+        {links.map((l) => (
+          <li key={l.to}>
+            <NavLink to={l.to} className={({ isActive }) => (isActive ? 'active' : '')}>
+              {l.label}
+            </NavLink>
+          </li>
+        ))}
+        {user ? (
+          <li className="right">
+            <button onClick={logout}>Log out</button>
+          </li>
+        ) : (
+          <>
+            <li className="right"><NavLink to="/login">Login</NavLink></li>
+            <li className="right"><NavLink to="/register">Register</NavLink></li>
+          </>
+        )}
+      </ul>
+    </nav>
+  );
+}
+.top-nav {
+  background: var(--bg);
+  border-bottom: 1px solid #ddd;
+}
+.top-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  list-style: none;
+  padding: 0.5rem 1rem;
+}
+.top-nav li {
+  margin-right: 1rem;
+}
+.top-nav .right {
+  margin-left: auto;
+}
+.top-nav a {
+  color: var(--text);
+  font-weight: 500;
+}
+.top-nav a.active {
+  color: var(--primary);
+  border-bottom: 2px solid var(--primary);
+}
+.top-nav button {
+  background: none;
+  border: none;
+  color: var(--primary);
+  cursor: pointer;
+  font-weight: 500;
+}
+import './VideoLoop.css';
+
+export default function VideoLoop() {
+  return (
+    <div className="video-wrapper">
+      <video
+        src="/loop.mp4"
+        autoPlay
+        muted
+        loop
+        playsInline
+        className="bg-video"
+      />
+      <div className="overlay">
+        <h2>Welcome to YOUR HEALTH GUIDE</h2>
+        <p>Empowering you with knowledge, prevention, and care.</p>
+      </div>
+    </div>
+  );
+}
+.video-wrapper {
+  position: relative;
+  width: 100%;
+  height: 400px;
+  overflow: hidden;
+  border-radius: 12px;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+}
+.bg-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.45);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+.overlay h2 {
+  font-size: 2.2rem;
+  margin-bottom: .5rem;
+}
+.overlay p {
+  font-size: 1.2rem;
+}
+export default function TrackerCard({ title, icon, description }) {
+  return (
+    <div className="tracker-card">
+      <div className="icon">{icon}</div>
+      <h3>{title}</h3>
+      <p>{description}</p>
+    </div>
+  );
+}
+.tracker-card {
+  background: white;
+  border-radius: 8px;
+  padding: 1rem;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+  text-align: center;
+  transition: transform .2s;
+}
+.tracker-card:hover { transform: translateY(-4px); }
+.tracker-card .icon { font-size: 2rem; margin-bottom: .5rem; }
+import { Canvas } from '@react-three/fiber';
+import { OrbitControls, useGLTF } from '@react-three/drei';
+import { useState } from 'react';
+import './OrganViewer.css';
+
+function HumanModel({ onOrganSelect }) {
+  // A low‑poly GLTF of a human body with named meshes for each organ.
+  // Replace the URL with any public GLTF you prefer.
+  const { scene } = useGLTF('https://cdn.jsdelivr.net/gh/KhronosGroup/glTF-Sample-Models@master/2.0/BrainMesh/glTF/BrainMesh.gltf');
+
+  // Simplified: clicking anywhere shows a generic popup.
+  const handleClick = (e) => {
+    e.stopPropagation();
+    const organ = e.object.name || 'Organ';
+    onOrganSelect(organ);
+  };
+
+  return <primitive object={scene} onClick={handleClick} />;
+}
+
+export default function OrganViewer() {
+  const [selected, setSelected] = useState(null);
+  const close = () => setSelected(null);
+
+  return (
+    <section className="organ-section">
+      <Canvas camera={{ position: [0, 0, 2.5] }}>
+        <ambientLight intensity={0.8} />
+        <directionalLight position={[5, 5, 5]} />
+        <HumanModel onOrganSelect={setSelected} />
+        <OrbitControls enableZoom={true} />
+      </Canvas>
+
+      {selected && (
+        <div className="organ-info">
+          <button onClick={close}>✕</button>
+          <h3>{selected}</h3>
+          <p><strong>Possible problems:</strong> …</p>
+          <p><strong>Typical treatments:</strong> …</p>
+        </div>
+      )}
+    </section>
+  );
+}
+.organ-section {
+  position: relative;
+  height: 500px;
+  margin: 2rem 0;
+}
+.organ-info {
+  position: absolute;
+  right: 1rem;
+  top: 1rem;
+  background: rgba(255,255,255,0.95);
+  padding: 1rem;
+  border-radius: 8px;
+  max-width: 300px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+}
+.organ-info button {
+  background: none;
+  border: none;
+  font-size: 1.2rem;
+  float: right;
+  cursor: pointer;
+}
+import './DiseaseGallery.css';
+
+const diseases = [
+  { name: 'Diabetes', img: '/images/diabetes.jpg' },
+  { name: 'Asthma', img: '/images/asthma.jpg' },
+  { name: 'Arthritis', img: '/images/arthritis.jpg' },
+  { name: 'Heart Disease', img: '/images/heart.jpg' },
+];
+
+export default function DiseaseGallery() {
+  return (
+    <section className="gallery">
+      <h2>People Living with Chronic Diseases</h2>
+      <div className="grid">
+        {diseases.map((d) => (
+          <figure key={d.name}>
+            <img src={d.img} alt={d.name} />
+            <figcaption>{d.name}</figcaption>
+          </figure>
+        ))}
+      </div>
+    </section>
+  );
+}
+.gallery { margin: 2rem 0; text-align:center; }
+.gallery .grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px,1fr));
+  gap: 1rem;
+}
+.gallery figure {
+  margin:0;
+}
+.gallery img {
+  width:100%;
+  height:120px;
+  object-fit:cover;
+  border-radius:8px;
+}
+.gallery figcaption {
+  margin-top:.3rem;
+  font-weight:500;
+}
+import VideoLoop from '../components/VideoLoop';
+import TrackerCard from '../components/TrackerCard';
+import OrganViewer from '../components/OrganViewer';
+import DiseaseGallery from '../components/DiseaseGallery';
+import { FaWalking, FaHeartPulse, FaBed, FaWater } from 'react-icons/fa';
+
+export default function Home() {
+  const trackers = [
+    { title: 'Steps', icon: <FaWalking />, description: 'Track daily steps' },
+    { title: 'Heart Rate', icon: <FaHeartPulse />, description: 'Monitor your pulse' },
+    { title: 'Sleep', icon: <FaBed />, description: 'Sleep quality & duration' },
+    { title: 'Hydration', icon: <FaWater />, description: 'Water intake tracking' },
+  ];
+
+  return (
+    <section className="home">
+      <VideoLoop />
+      <h2 style={{ textAlign: 'center', margin: '2rem 0' }}>Explore Your Health</h2>
+
+      <div className="trackers" style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+        {trackers.map((t) => (
+          <TrackerCard key={t.title} {...t} />
+        ))}
+      </div>
+
+      <OrganViewer />
+
+      <DiseaseGallery />
+    </section>
+  );
+}
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+
+export default function Login({ onLogin }) {
+  const [email, setEmail] = useState('');
+  const navigate = useNavigate();
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    // mock login – just store placeholder name
+    onLogin('User');
+    navigate('/');
+  };
+
+  return (
+    <section style={{ maxWidth: '400px', margin: 'auto' }}>
+      <h2>Login</h2>
+      <form onSubmit={handleSubmit}>
+        <label>
+          Email
+          <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        </label>
+        <button type="submit">Log In</button>
+      </form>
+    </section>
+  );
+}
+import problems from '../data/commonProblems';
+export default function CommonProblems() {
+  return (
+    <section>
+      <h2>Common Health Problems</h2>
+      <ul>
+        {problems.map((p) => (
+          <li key={p.title}>
+            <strong>{p.title}:</strong> {p.remedy}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+export default [
+  { title: 'Headache', remedy: 'Hydrate, rest, over‑the‑counter analgesic.' },
+  { title: 'Cold', remedy: 'Stay warm, fluids, rest.' },
+  // … add up to 20 items
+];
+export default function PhysicalHealth() {
+  return (
+    <section>
+      <h2>Physical Health</h2>
+      <p>
+        Maintaining physical health is essential for a long, active life. Regular
+        exercise, balanced nutrition, and proper posture reduce the risk of
+        musculoskeletal injuries, cardiovascular disease, and metabolic disorders.
+      </p>
+      <ul>
+        <li>Exercise – at least 150 min moderate aerobic activity per week.</li>
+        <li>Strength training – 2 sessions weekly.</li>
+        <li>Nutrition – whole foods, plenty of fruits & vegetables.</li>
+        <li>Sleep – 7‑9 hours nightly.</li>
+      </ul>
+    </section>
+  );
+}
+export default function MentalHealth() {
+  return (
+    <section>
+      <h2>Mental Health & Fitness</h2>
+      <p>
+        Mental wellbeing influences every facet of life. Practices such as
+        mindfulness, regular social interaction, and stress‑management improve
+        cognition and emotional resilience.
+      </p>
+      <ul>
+        <li>Mindfulness meditation – 10 min daily.</li>
+        <li>Physical activity – boosts endorphins.</li>
+        <li>Healthy sleep hygiene.</li>
+        <li>Seek professional help when needed.</li>
+      </ul>
+    </section>
+  );
+}
+export default function Prevention() {
+  return (
+    <section>
+      <h2>Prevention is Better Than Cure</h2>
+      <p>
+        Preventive health saves lives and reduces costs. Vaccinations,
+        screenings, and lifestyle choices catch issues early.
+      </p>
+      <ul>
+        <li>Annual health check‑ups.</li>
+        <li>Vaccinations (flu, COVID‑19, etc.).</li>
+        <li>Screenings (blood pressure, cholesterol, cancer).</li>
+        <li>Healthy diet & regular activity.</li>
+      </ul>
+    </section>
+  );
+}
+import { useState } from 'react';
+import { fetchNearby } from '../utils/api';
+
+export default function Nearby() {
+  const [location, setLocation] = useState('');
+  const [results, setResults] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  const handleSearch = async () => {
+    setLoading(true);
+    const data = await fetchNearby(location);
+    setResults(data);
+    setLoading(false);
+  };
+
+  return (
+    <section>
+      <h2>Hospitals & Doctors Near Me</h2>
+      <div>
+        <input
+          placeholder="Enter city, zip or address"
+          value={location}
+          onChange={(e) => setLocation(e.target.value)}
+        />
+        <button onClick={handleSearch} disabled={loading}>
+          {loading ? 'Searching…' : 'Search'}
+        </button>
+      </div>
+
+      {results && (
+        <ul>
+          {results.map((h) => (
+            <li key={h.id}>
+              <strong>{h.name}</strong> – {h.address}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+// Mock API – replace with real endpoint later
+export async function fetchNearby(query) {
+  console.log('fetchNearby called with', query);
+  // Simulated delay
+  await new Promise((r) => setTimeout(r, 800));
+  // Return dummy data
+  return [
+    { id: 1, name: 'City Hospital', address: `${query} – 123 Main St` },
+    { id: 2, name: 'Wellness Clinic', address: `${query} – 456 Oak Ave` },
+  ];
+}
+import { useState } from 'react';
+
+export default function AIAssistant() {
+  const [question, setQuestion] = useState('');
+  const [answer, setAnswer] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleAsk = async () => {
+    setLoading(true);
+    // Placeholder – replace with real LLM call
+    await new Promise((r) => setTimeout(r, 1000));
+    setAnswer(
+      "I'm a demo AI assistant. For real answers, integrate an LLM API (e.g., OpenAI, Anthropic)."
+    );
+    setLoading(false);
+  };
+
+  return (
+    <section>
+      <h2>AI Health Assistant</h2>
+      <textarea
+        rows={4}
+        placeholder="Ask a health‑related question..."
+        value={question}
+        onChange={(e) => setQuestion(e.target.value)}
+      />
+      <br />
+      <button onClick={handleAsk} disabled={loading || !question.trim()}>
+        {loading ? 'Thinking…' : 'Ask'}
+      </button>
+      {answer && (
+        <div className="ai-answer" style={{ marginTop: '1rem', padding: '1rem', background: '#f0f8ff', borderRadius: '8px' }}>
+          <strong>Answer:</strong> {answer}
+        </div>
+      )}
+    </section>
+  );
+}
+export default function AboutContact() {
+  return (
+    <section>
+      <h2>About Us</h2>
+      <p>Team: Champions</p>
+      <ul>
+        <li>Uttam (lead)</li>
+        <li>Abhijith Yadav</li>
+        <li>Sathy Shankar</li>
+        <li>Nasserudin</li>
+        <li>Jai Dhanush</li>
+      </ul>
+
+      <h3>Contact Us</h3>
+      <p>Phone: <a href="tel:8639396683">863‑939‑6683</a></p>
+    </section>
+  );
+}
+<svg width="64" height="64" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="32" cy="32" r="30" fill="var(--primary)" />
+  <text x="32" y="38" font-size="24" text-anchor="middle" fill="white" font-family="Arial">YHG</text>
+</svg>
